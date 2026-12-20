@@ -1,0 +1,7 @@
+# Only the static vault and ciphertext are ever committed here.
+*.evaluation.json
+*.pending.json
+*.decisions.json
+.env
+state/
+secrets/
