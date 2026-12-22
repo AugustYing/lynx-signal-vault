@@ -261,7 +261,8 @@ async function refreshMailbox() {
     render(local);
     lastSync = Date.now();
     setStatus('live', '已同步 · 本地解密');
-  } catch {
+  } catch (error) {
+    window.__lynxMailboxError = String(error?.message || error);
     render(loadLocal());
     setStatus('offline', '回执同步失败，稍后重试');
   } finally {
