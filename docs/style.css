@@ -503,3 +503,345 @@ h1 {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Two-way encrypted mailbox */
+
+.mailbox-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 0 2px;
+}
+
+.nav-link {
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  text-decoration: underline;
+}
+
+.privacy-note {
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.mailbox-panel {
+  margin-top: 17px;
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+.mailbox-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.mailbox-panel-head h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+
+.mode-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 11px;
+}
+
+.mode-tabs button {
+  padding: 7px 9px;
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 620;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.mode-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.mailbox-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 620;
+  line-height: 1.4;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
+.field-label input,
+.field-label select,
+.field-label textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.field-label textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.field-label input:focus,
+.field-label select:focus,
+.field-label textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.form-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.primary-button,
+.primary-link {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  color: var(--card);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 680;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  background: var(--accent);
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.draft-result {
+  margin-top: 16px;
+  padding: 15px;
+  background: color-mix(in srgb, var(--live) 7%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--live) 28%, transparent);
+  border-radius: 15px;
+}
+
+.draft-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.draft-text {
+  margin: 6px 0 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+.draft-small {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.form-notice {
+  margin: 11px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.form-notice:empty {
+  margin: 0;
+}
+
+.form-notice[data-kind="error"] {
+  color: var(--offline);
+}
+
+.form-notice[data-kind="ok"] {
+  color: var(--live);
+}
+
+.refresh-button {
+  flex: none;
+  padding: 7px 10px;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.refresh-button:disabled {
+  opacity: 0.5;
+}
+
+.mailbox-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.mailbox-item {
+  padding: 12px 13px;
+  background: color-mix(in srgb, var(--accent) 4%, var(--panel));
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+.mailbox-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 9px;
+}
+
+.mailbox-summary,
+.mailbox-reply-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.mailbox-reply-text {
+  margin: 8px 0 0;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.mailbox-badge {
+  flex: none;
+  max-width: 52%;
+  padding: 3px 7px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.45;
+  text-align: center;
+  background: color-mix(in srgb, var(--muted) 9%, transparent);
+  border-radius: 999px;
+}
+
+.badge-applied {
+  color: var(--live);
+  background: color-mix(in srgb, var(--live) 11%, transparent);
+}
+
+.badge-rejected,
+.badge-ignored {
+  color: var(--offline);
+  background: color-mix(in srgb, var(--offline) 10%, transparent);
+}
+
+.badge-needs_info,
+.badge-needs_review,
+.badge-pending {
+  color: var(--wait);
+  background: color-mix(in srgb, var(--wait) 11%, transparent);
+}
+
+.mailbox-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 7px;
+  color: var(--faint);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.mailbox-meta a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.mailbox-meta a:hover {
+  text-decoration: underline;
+}
+
+.empty-inline {
+  margin: 5px 0 0;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+@media (max-width: 360px) {
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mailbox-panel-head {
+    flex-wrap: wrap;
+  }
+}
