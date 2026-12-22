@@ -7,6 +7,7 @@
   const fatalTextEl = document.getElementById('fatalText');
   const statusEl = document.getElementById('status');
   const statusTextEl = document.getElementById('statusText');
+  const mailboxLink = document.getElementById('mailboxLink');
 
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8', { fatal: true });
@@ -242,6 +243,7 @@
       showFatal('浏览器无法使用解密密钥，请更新浏览器后重试。');
       return;
     }
+    mailboxLink.href = `./mailbox.html${location.hash}`;
     emptyEl.hidden = true;
     setStatus('connecting', '正在同步…');
     await refresh();
