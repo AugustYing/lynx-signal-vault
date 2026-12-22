@@ -93,7 +93,7 @@
         <p class="draft-title">已在本机加密</p>
         <p class="draft-text">还差 GitHub 的最后一步：点下面的按钮，用你的 GitHub 登录打开预填好的 issue，然后点 <strong>Create / Submit new issue</strong> 提交。页面不会保存 GitHub token。</p>
         <a id="githubSubmitLink" class="primary-link" target="_blank" rel="noopener noreferrer">打开 GitHub 并提交这条加密留言 ↗</a>
-        <p class="draft-small">返回此页就能看到“已送达，等待每日任务”。每日 20:00 入账后，加密回执会显示在下方。</p>
+        <p class="draft-small">提交后返回此页并点“刷新回执”。每日 20:00 入账后，加密回执会显示在下方；回执使用专用密文文件，不需要手机读取 GitHub API。</p>
       </div>
 
       <p id="formNotice" class="form-notice" role="status" aria-live="polite"></p>
@@ -107,7 +107,7 @@
         </div>
         <button type="button" id="refreshMailbox" class="refresh-button">刷新回执</button>
       </div>
-      <p class="form-hint">只保存在这部手机浏览器里。若清除了浏览器数据，仍可按下面的回执核对是否入账。</p>
+      <p class="form-hint">只保存在这部手机浏览器里。若清除了浏览器数据，仍可按下面的回执核对是否入账；回执同步最多会有约一两分钟延迟。</p>
       <div id="sentList" class="mailbox-list"></div>
       <p id="sentEmpty" class="empty-inline">还没有从这部手机发出留言。</p>
     </section>
