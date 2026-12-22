@@ -5,7 +5,6 @@ import {
 
 const $ = (id) => document.getElementById(id);
 const MESSAGE_MARKER = '<!-- lynx-mailbox:v1 -->';
-const REPLY_MARKER = '<!-- lynx-mailbox-reply:v1 -->';
 const LOCAL_KEY = 'lynx-mailbox-local-v1';
 const MAX_SENT = 30;
 const MAX_REPLIES = 50;
@@ -31,6 +30,7 @@ let today = '';
 let refreshing = false;
 let lastSync = 0;
 let busy = false;
+let currentDraftId = null;
 
 function setStatus(kind, text) {
   statusEl.dataset.kind = kind;
@@ -68,19 +68,6 @@ function saveLocal(value) {
   value.sent = value.sent.slice(0, MAX_SENT);
   value.replies = value.replies.slice(0, MAX_REPLIES);
   try { localStorage.setItem(LOCAL_KEY, JSON.stringify(value)); } catch {}
-}
-
-function markedJson(body, marker) {
-  const normalized = String(body || '').replace(/\r\n/g, '\n');
-  const at = normalized.indexOf(marker);
-  if (at < 0) return null;
-  const rest = normalized.slice(at + marker.length).trimStart();
-  if (!rest.startsWith('```')) return null;
-  const firstLine = rest.indexOf('\n');
-  if (firstLine < 0) return null;
-  const close = rest.indexOf('\n```', firstLine);
-  if (close < 0) return null;
-  try { return JSON.parse(rest.slice(firstLine + 1, close)); } catch { return null; }
 }
 
 function githubIssueUrl(path) {
@@ -127,7 +114,7 @@ function renderSent(local) {
     else {
       const pending = document.createElement('span');
       pending.className = 'mailbox-badge badge-pending';
-      pending.textContent = record.delivered ? '已送达 · 待处理' : '尚未查到提交';
+      pending.textContent = record.submittedAt ? '已打开 GitHub · 等待处理' : '待提交 GitHub';
       head.append(summary, pending);
     }
     const meta = document.createElement('div');
@@ -136,17 +123,6 @@ function renderSent(local) {
     time.dateTime = record.createdAt;
     time.textContent = formatTime(record.createdAt);
     meta.append(time);
-    if (record.delivered && record.issueUrl) {
-      const href = safeGithubHref(record.issueUrl);
-      if (href) {
-        const a = document.createElement('a');
-        a.href = href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-        a.textContent = 'GitHub issue ↗';
-        meta.append(a);
-      }
-    }
     article.append(head, meta);
     sentList.append(article);
   }
@@ -190,73 +166,36 @@ function render(local = loadLocal()) {
   renderReplies(local);
 }
 
-async function githubFetch(pathname) {
-  const apiBase = (config.githubApiBase || 'https://api.github.com').replace(/\/$/, '');
-  const response = await fetch(`${apiBase}/${pathname}`, {
-    cache: 'no-store',
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (!response.ok) {
-    if (response.status === 403 || response.status === 429) throw new Error('GitHub 公共读取暂时达到限额');
-    throw new Error(`GitHub HTTP ${response.status}`);
-  }
-  return response.json();
-}
-
 async function refreshMailbox() {
   if (!config || !replyKey || refreshing || fatalEl.hidden === false) return;
   refreshing = true;
   $('refreshMailbox').disabled = true;
   setStatus('connecting', '正在同步回执…');
   try {
-    const repo = `repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}`;
-    const query = new URLSearchParams({ labels: config.label, state: 'all', per_page: '100', sort: 'created', direction: 'desc' });
-    const rawIssues = await githubFetch(`${repo}/issues?${query}`);
-    if (!Array.isArray(rawIssues)) throw new Error('GitHub issues response invalid');
-    const issues = rawIssues.filter((issue) => !issue.pull_request && issue.user?.login === config.owner
-      && typeof issue.title === 'string' && issue.title.startsWith(config.issueTitlePrefix));
+    // Receipts are read as encrypted static data on the same GitHub Pages origin.
+    // This avoids GitHub's low unauthenticated API rate limit on the phone.
+    const response = await fetch(`./mailbox-outbox.json?t=${Date.now()}`, {
+      cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const outbox = await response.json();
+    if (!outbox || outbox.version !== 1 || !Array.isArray(outbox.messages)) throw new Error('invalid outbox');
     const local = loadLocal();
-    const issueByMessageId = new Map();
-    for (const issue of issues) {
-      const envelope = markedJson(issue.body, MESSAGE_MARKER);
-      if (envelope && typeof envelope.id === 'string') issueByMessageId.set(envelope.id, issue);
-    }
-    const incoming = [];
-    const withComments = issues.filter((issue) => Number(issue.comments) > 0).slice(0, 20);
-    for (const issue of withComments) {
-      const comments = await githubFetch(`${repo}/issues/${issue.number}/comments?per_page=100`);
-      if (!Array.isArray(comments)) continue;
-      for (const comment of comments) {
-        if (comment.user?.login !== config.owner) continue;
-        const envelope = markedJson(comment.body, REPLY_MARKER);
-        if (!envelope) continue;
-        try {
-          const payload = await decryptMailboxReply(replyKey, envelope);
-          if (typeof payload.text !== 'string' || typeof payload.status !== 'string'
-              || Number.isNaN(Date.parse(payload.processedAt))) continue;
-          incoming.push({
-            id: payload.id, replyTo: payload.replyTo, status: payload.status,
-            text: payload.text.slice(0, 2000), processedAt: new Date(payload.processedAt).toISOString(),
-            url: comment.html_url || null,
-          });
-        } catch {
-          // Ciphertext for another key, or an unrelated/old comment: keep it out of receipts.
-        }
-      }
-    }
     const byId = new Map(local.replies.map((item) => [item.id, item]));
-    for (const reply of incoming) byId.set(reply.id, reply);
-    local.replies = [...byId.values()].sort((a, b) => String(b.processedAt).localeCompare(String(a.processedAt))).slice(0, MAX_REPLIES);
-    for (const record of local.sent) {
-      const issue = issueByMessageId.get(record.id);
-      record.delivered = Boolean(issue);
-      if (issue) {
-        record.issueNumber = issue.number;
-        record.issueUrl = issue.html_url || githubIssueUrl(`issues/${issue.number}`);
+    for (const envelope of outbox.messages) {
+      try {
+        const payload = await decryptMailboxReply(replyKey, envelope);
+        if (typeof payload.text !== 'string' || typeof payload.status !== 'string'
+            || Number.isNaN(Date.parse(payload.processedAt))) continue;
+        byId.set(payload.id, {
+          id: payload.id, replyTo: payload.replyTo, status: payload.status,
+          text: payload.text.slice(0, 2000), processedAt: new Date(payload.processedAt).toISOString(),
+        });
+      } catch {
+        // Ciphertext for another key or invalid entry: do not show it as a receipt.
       }
     }
+    local.replies = [...byId.values()].sort((a, b) => String(b.processedAt).localeCompare(String(a.processedAt))).slice(0, MAX_REPLIES);
     saveLocal(local);
     render(local);
     lastSync = Date.now();
@@ -300,10 +239,11 @@ async function encryptAndOffer(payload) {
   const local = loadLocal();
   local.sent.unshift({
     id: payload.id, createdAt: payload.createdAt, summary: summarize(payload),
-    delivered: false, issueUrl: null,
+    submittedAt: null,
   });
   local.sent = local.sent.slice(0, MAX_SENT);
   saveLocal(local);
+  currentDraftId = payload.id;
   submitLinkEl.href = submitUrl;
   draftEl.hidden = false;
   setNotice('ok', '已加密并保存在本机。请在 GitHub 页面确认提交。');
@@ -362,6 +302,16 @@ async function onTextSubmit(event) {
 async function start() {
   $('tabForm').addEventListener('click', () => setMode('form'));
   $('tabText').addEventListener('click', () => setMode('text'));
+  submitLinkEl.addEventListener('click', () => {
+    if (!currentDraftId) return;
+    const local = loadLocal();
+    const record = local.sent.find((item) => item.id === currentDraftId);
+    if (record) {
+      record.submittedAt = new Date().toISOString();
+      saveLocal(local);
+      render(local);
+    }
+  });
   tradeForm.addEventListener('submit', onTradeSubmit);
   textForm.addEventListener('submit', onTextSubmit);
   $('refreshMailbox').addEventListener('click', refreshMailbox);
